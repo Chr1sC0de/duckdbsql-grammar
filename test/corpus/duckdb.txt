@@ -1,0 +1,794 @@
+================================================================================
+Friendly SELECT, FROM-first, windows, and nested values
+================================================================================
+
+WITH sales AS MATERIALIZED (
+  SELECT region, amount FROM read_parquet('sales/*.parquet')
+)
+SELECT
+  * EXCLUDE (amount) REPLACE (round(amount, 2) AS amount),
+  row_number() OVER (PARTITION BY region ORDER BY amount DESC) AS rank,
+  [x * 2 FOR x IN range(5) IF x > 1] AS doubled,
+  {'name': 'duck', 'values': [1, 2]} AS nested
+FROM sales
+WHERE amount > 0
+QUALIFY rank <= 3
+ORDER BY region, rank;
+
+FROM range(10) AS t(i)
+SELECT i, i ** 2 AS squared
+WHERE i % 2 = 0;
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (select_statement
+    (with_clause
+      (keyword_with)
+      (common_table_expression
+        (identifier)
+        (keyword_as)
+        (keyword_materialized)
+        (select_statement
+          (query_expression
+            (select_query
+              (keyword_select)
+              (select_list
+                (select_item
+                  (expression
+                    (column_reference
+                      (qualified_name
+                        (identifier)))))
+                (select_item
+                  (expression
+                    (column_reference
+                      (qualified_name
+                        (identifier))))))
+              (from_clause
+                (keyword_from)
+                (table_reference
+                  (table_function
+                    (function_call
+                      (qualified_name
+                        (identifier))
+                      (function_argument
+                        (expression
+                          (string_literal))))))))))))
+    (query_expression
+      (select_query
+        (keyword_select)
+        (select_list
+          (select_item
+            (expression
+              (star_expression
+                (exclude_clause
+                  (keyword_exclude)
+                  (parenthesized_expression
+                    (expression
+                      (column_reference
+                        (qualified_name
+                          (identifier))))))
+                (replace_clause
+                  (keyword_replace)
+                  (replace_entry
+                    (function_call
+                      (qualified_name
+                        (identifier))
+                      (function_argument
+                        (expression
+                          (column_reference
+                            (qualified_name
+                              (identifier)))))
+                      (function_argument
+                        (expression
+                          (number_literal))))
+                    (keyword_as)
+                    (column_reference
+                      (qualified_name
+                        (identifier))))))))
+          (select_item
+            (expression
+              (function_call
+                (qualified_name
+                  (identifier))
+                (over_clause
+                  (keyword_over)
+                  (window_specification
+                    (keyword_partition)
+                    (keyword_by)
+                    (expression
+                      (column_reference
+                        (qualified_name
+                          (identifier))))
+                    (order_by_clause
+                      (keyword_order)
+                      (keyword_by)
+                      (order_expression
+                        (expression
+                          (column_reference
+                            (qualified_name
+                              (identifier))))
+                        (keyword_desc)))))))
+            (alias_clause
+              (keyword_as)
+              (identifier)))
+          (select_item
+            (expression
+              (list_comprehension
+                (expression
+                  (column_reference
+                    (qualified_name
+                      (identifier)))
+                  (binary_operation
+                    (number_literal)))
+                (keyword_for)
+                (identifier)
+                (keyword_in)
+                (expression
+                  (function_call
+                    (qualified_name
+                      (identifier))
+                    (function_argument
+                      (expression
+                        (number_literal)))))
+                (keyword_if)
+                (expression
+                  (column_reference
+                    (qualified_name
+                      (identifier)))
+                  (binary_operation
+                    (number_literal)))))
+            (alias_clause
+              (keyword_as)
+              (identifier)))
+          (select_item
+            (expression
+              (struct_expression
+                (struct_field
+                  (string_literal)
+                  (expression
+                    (string_literal)))
+                (struct_field
+                  (string_literal)
+                  (expression
+                    (list_expression
+                      (expression
+                        (number_literal))
+                      (expression
+                        (number_literal)))))))
+            (alias_clause
+              (keyword_as)
+              (identifier))))
+        (from_clause
+          (keyword_from)
+          (table_reference
+            (table_name
+              (qualified_name
+                (identifier)))))
+        (where_clause
+          (keyword_where)
+          (expression
+            (column_reference
+              (qualified_name
+                (identifier)))
+            (binary_operation
+              (number_literal))))
+        (qualify_clause
+          (keyword_qualify)
+          (expression
+            (column_reference
+              (qualified_name
+                (identifier)))
+            (binary_operation
+              (number_literal)))))
+      (order_by_clause
+        (keyword_order)
+        (keyword_by)
+        (order_expression
+          (expression
+            (column_reference
+              (qualified_name
+                (identifier)))))
+        (order_expression
+          (expression
+            (column_reference
+              (qualified_name
+                (identifier))))))))
+  (select_statement
+    (query_expression
+      (from_first_query
+        (from_clause
+          (keyword_from)
+          (table_reference
+            (table_function
+              (function_call
+                (qualified_name
+                  (identifier))
+                (function_argument
+                  (expression
+                    (number_literal)))))
+            (table_alias
+              (keyword_as)
+              (identifier)
+              (column_name_list
+                (identifier)))))
+        (select_query_tail
+          (keyword_select)
+          (select_list
+            (select_item
+              (expression
+                (column_reference
+                  (qualified_name
+                    (identifier)))))
+            (select_item
+              (expression
+                (column_reference
+                  (qualified_name
+                    (identifier)))
+                (binary_operation
+                  (number_literal)))
+              (alias_clause
+                (keyword_as)
+                (identifier))))
+          (where_clause
+            (keyword_where)
+            (expression
+              (column_reference
+                (qualified_name
+                  (identifier)))
+              (binary_operation
+                (number_literal))
+              (binary_operation
+                (number_literal)))))))))
+
+================================================================================
+DuckDB DDL and types
+================================================================================
+
+CREATE TABLE IF NOT EXISTS events (
+  id BIGINT PRIMARY KEY,
+  happened_at TIMESTAMPTZ NOT NULL,
+  payload STRUCT(name VARCHAR, values INTEGER[]),
+  score DECIMAL(18, 4) DEFAULT 0,
+  CHECK (score >= 0)
+);
+CREATE OR REPLACE MACRO add_one(x) AS x + 1;
+CREATE TYPE mood AS ENUM ('sad', 'ok', 'happy');
+CREATE SEQUENCE serial START 1 INCREMENT BY 1;
+CREATE SECRET cloud (TYPE s3, PROVIDER credential_chain);
+ALTER TABLE events ADD COLUMN IF NOT EXISTS labels VARCHAR[];
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (create_statement
+    (keyword_create)
+    (create_table
+      (keyword_table)
+      (keyword_if)
+      (keyword_not)
+      (keyword_exists)
+      (qualified_name
+        (identifier))
+      (column_definition
+        (identifier)
+        (type
+          (simple_type
+            (keyword_bigint)))
+        (column_constraint
+          (keyword_primary)
+          (keyword_key)))
+      (column_definition
+        (identifier)
+        (type
+          (time_type
+            (keyword_timestamptz)))
+        (column_constraint
+          (keyword_not)
+          (keyword_null)))
+      (column_definition
+        (identifier)
+        (type
+          (struct_type
+            (keyword_struct)
+            (field_definition
+              (identifier)
+              (type
+                (character_type
+                  (keyword_varchar))))
+            (field_definition
+              (identifier)
+              (type
+                (simple_type
+                  (keyword_integer)))))))
+      (column_definition
+        (identifier)
+        (type
+          (decimal_type
+            (keyword_decimal)
+            (number_literal)
+            (number_literal)))
+        (column_constraint
+          (keyword_default)
+          (expression
+            (number_literal))))
+      (table_constraint
+        (keyword_check)
+        (expression
+          (column_reference
+            (qualified_name
+              (identifier)))
+          (binary_operation
+            (number_literal))))))
+  (create_statement
+    (keyword_create)
+    (keyword_or)
+    (keyword_replace)
+    (create_macro
+      (keyword_macro)
+      (qualified_name
+        (identifier))
+      (macro_parameter
+        (identifier))
+      (keyword_as)
+      (expression
+        (column_reference
+          (qualified_name
+            (identifier)))
+        (binary_operation
+          (number_literal)))))
+  (create_statement
+    (keyword_create)
+    (create_type
+      (keyword_type)
+      (qualified_name
+        (identifier))
+      (keyword_as)
+      (type
+        (enum_type
+          (keyword_enum)
+          (string_literal)
+          (string_literal)
+          (string_literal)))))
+  (create_statement
+    (keyword_create)
+    (create_sequence
+      (keyword_sequence)
+      (qualified_name
+        (identifier))
+      (sequence_option
+        (keyword_start)
+        (expression
+          (number_literal)))
+      (sequence_option
+        (keyword_increment)
+        (keyword_by)
+        (expression
+          (number_literal)))))
+  (create_statement
+    (keyword_create)
+    (create_secret
+      (keyword_secret)
+      (identifier)
+      (generic_option
+        (identifier)
+        (expression
+          (column_reference
+            (qualified_name
+              (identifier)))))
+      (generic_option
+        (identifier)
+        (expression
+          (column_reference
+            (qualified_name
+              (identifier)))))))
+  (alter_statement
+    (keyword_alter)
+    (keyword_table)
+    (qualified_name
+      (identifier))
+    (alter_table_action
+      (keyword_add)
+      (keyword_column)
+      (keyword_if)
+      (keyword_not)
+      (keyword_exists)
+      (column_definition
+        (identifier)
+        (type
+          (character_type
+            (keyword_varchar)))))))
+
+================================================================================
+DML, MERGE, COPY, and database utilities
+================================================================================
+
+INSERT INTO events BY NAME VALUES (1, now(), 2.5)
+ON CONFLICT (id) DO UPDATE SET score = excluded.score RETURNING *;
+UPDATE events SET score = score + 1 WHERE id = 1 RETURNING id, score;
+DELETE FROM events WHERE id = 2 RETURNING *;
+MERGE INTO events AS target USING updates AS source ON target.id = source.id
+WHEN MATCHED THEN UPDATE SET score = source.score
+WHEN NOT MATCHED THEN INSERT (id, score) VALUES (source.id, source.score);
+COPY events TO 'events.parquet' (FORMAT parquet, COMPRESSION zstd);
+ATTACH IF NOT EXISTS 'warehouse.db' AS warehouse (READ_ONLY);
+EXPORT DATABASE 'snapshot' (FORMAT parquet);
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (insert_statement
+    (keyword_insert)
+    (keyword_into)
+    (qualified_name
+      (identifier))
+    (keyword_by)
+    (keyword_name)
+    (select_statement
+      (query_expression
+        (values_clause
+          (keyword_values)
+          (values_row
+            (expression
+              (number_literal))
+            (expression
+              (function_call
+                (qualified_name
+                  (identifier))))
+            (expression
+              (number_literal))))))
+    (conflict_clause
+      (keyword_on)
+      (keyword_conflict)
+      (column_name_list
+        (identifier))
+      (keyword_do)
+      (keyword_update)
+      (keyword_set)
+      (assignment
+        (column_reference
+          (qualified_name
+            (identifier)))
+        (expression
+          (column_reference
+            (qualified_name
+              (identifier)
+              (identifier))))))
+    (returning_clause
+      (keyword_returning)
+      (select_list
+        (select_item
+          (expression
+            (star_expression))))))
+  (update_statement
+    (keyword_update)
+    (qualified_name
+      (identifier))
+    (keyword_set)
+    (assignment
+      (column_reference
+        (qualified_name
+          (identifier)))
+      (expression
+        (column_reference
+          (qualified_name
+            (identifier)))
+        (binary_operation
+          (number_literal))))
+    (where_clause
+      (keyword_where)
+      (expression
+        (column_reference
+          (qualified_name
+            (identifier)))
+        (binary_operation
+          (number_literal))))
+    (returning_clause
+      (keyword_returning)
+      (select_list
+        (select_item
+          (expression
+            (column_reference
+              (qualified_name
+                (identifier)))))
+        (select_item
+          (expression
+            (column_reference
+              (qualified_name
+                (identifier))))))))
+  (delete_statement
+    (keyword_delete)
+    (keyword_from)
+    (qualified_name
+      (identifier))
+    (where_clause
+      (keyword_where)
+      (expression
+        (column_reference
+          (qualified_name
+            (identifier)))
+        (binary_operation
+          (number_literal))))
+    (returning_clause
+      (keyword_returning)
+      (select_list
+        (select_item
+          (expression
+            (star_expression))))))
+  (merge_statement
+    (keyword_merge)
+    (keyword_into)
+    (qualified_name
+      (identifier))
+    (table_alias
+      (keyword_as)
+      (identifier))
+    (keyword_using)
+    (table_reference
+      (table_name
+        (qualified_name
+          (identifier)))
+      (table_alias
+        (keyword_as)
+        (identifier)))
+    (keyword_on)
+    (expression
+      (column_reference
+        (qualified_name
+          (identifier)
+          (identifier)))
+      (binary_operation
+        (column_reference
+          (qualified_name
+            (identifier)
+            (identifier)))))
+    (merge_when_clause
+      (keyword_when)
+      (keyword_matched)
+      (keyword_then)
+      (keyword_update)
+      (keyword_set)
+      (assignment
+        (column_reference
+          (qualified_name
+            (identifier)))
+        (expression
+          (column_reference
+            (qualified_name
+              (identifier)
+              (identifier))))))
+    (merge_when_clause
+      (keyword_when)
+      (keyword_not)
+      (keyword_matched)
+      (keyword_then)
+      (keyword_insert)
+      (column_name_list
+        (identifier)
+        (identifier))
+      (keyword_values)
+      (values_row
+        (expression
+          (column_reference
+            (qualified_name
+              (identifier)
+              (identifier))))
+        (expression
+          (column_reference
+            (qualified_name
+              (identifier)
+              (identifier)))))))
+  (copy_statement
+    (keyword_copy)
+    (qualified_name
+      (identifier))
+    (keyword_to)
+    (expression
+      (string_literal))
+    (generic_option
+      (identifier)
+      (expression
+        (column_reference
+          (qualified_name
+            (identifier)))))
+    (generic_option
+      (identifier)
+      (expression
+        (column_reference
+          (qualified_name
+            (identifier))))))
+  (attach_statement
+    (keyword_attach)
+    (keyword_if)
+    (keyword_not)
+    (keyword_exists)
+    (expression
+      (string_literal))
+    (keyword_as)
+    (identifier)
+    (generic_option
+      (identifier)))
+  (export_statement
+    (keyword_export)
+    (keyword_database)
+    (string_literal)
+    (generic_option
+      (identifier)
+      (expression
+        (column_reference
+          (qualified_name
+            (identifier)))))))
+
+================================================================================
+PIVOT, ASOF JOIN, and stateful lexical constructs
+================================================================================
+
+SELECT $tag$dollar ' quoted' text$tag$ AS source_text;
+PIVOT cities ON year USING sum(population) GROUP BY country;
+SELECT * FROM trades AS t
+ASOF LEFT JOIN prices AS p
+ON t.symbol = p.symbol AND t.when >= p.when;
+/* outer comment /* nested comment */ still outer */
+SELECT 1;
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (select_statement
+    (query_expression
+      (select_query
+        (keyword_select)
+        (select_list
+          (select_item
+            (expression
+              (dollar_quoted_string))
+            (alias_clause
+              (keyword_as)
+              (identifier)))))))
+  (select_statement
+    (query_expression
+      (pivot_query
+        (keyword_pivot)
+        (table_name
+          (qualified_name
+            (identifier)))
+        (pivot_on_clause
+          (keyword_on)
+          (expression
+            (column_reference
+              (qualified_name
+                (identifier)))))
+        (pivot_using_clause
+          (keyword_using)
+          (select_item
+            (expression
+              (function_call
+                (qualified_name
+                  (identifier))
+                (function_argument
+                  (expression
+                    (column_reference
+                      (qualified_name
+                        (identifier)))))))))
+        (pivot_group_clause
+          (keyword_group)
+          (keyword_by)
+          (expression
+            (column_reference
+              (qualified_name
+                (identifier))))))))
+  (select_statement
+    (query_expression
+      (select_query
+        (keyword_select)
+        (select_list
+          (select_item
+            (expression
+              (star_expression))))
+        (from_clause
+          (keyword_from)
+          (table_reference
+            (table_name
+              (qualified_name
+                (identifier)))
+            (table_alias
+              (keyword_as)
+              (identifier))
+            (join_clause
+              (keyword_asof)
+              (keyword_left)
+              (keyword_join)
+              (table_name
+                (qualified_name
+                  (identifier)))
+              (table_alias
+                (keyword_as)
+                (identifier))
+              (keyword_on)
+              (expression
+                (column_reference
+                  (qualified_name
+                    (identifier)
+                    (identifier)))
+                (binary_operation
+                  (column_reference
+                    (qualified_name
+                      (identifier)
+                      (identifier))))
+                (binary_operation
+                  (keyword_and)
+                  (column_reference
+                    (qualified_name
+                      (identifier)
+                      (identifier))))
+                (binary_operation
+                  (column_reference
+                    (qualified_name
+                      (identifier)
+                      (identifier)))))))))))
+  (comment
+    (block_comment))
+  (select_statement
+    (query_expression
+      (select_query
+        (keyword_select)
+        (select_list
+          (select_item
+            (expression
+              (number_literal))))))))
+
+================================================================================
+Incomplete editor input recovers locally
+================================================================================
+
+SELECT customer_id,
+       sum(amount) AS total
+FROM orders
+WHERE status =
+ORDER BY customer_id;
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (select_statement
+    (query_expression
+      (select_query
+        (keyword_select)
+        (select_list
+          (select_item
+            (expression
+              (column_reference
+                (qualified_name
+                  (identifier)))))
+          (select_item
+            (expression
+              (function_call
+                (qualified_name
+                  (identifier))
+                (function_argument
+                  (expression
+                    (column_reference
+                      (qualified_name
+                        (identifier)))))))
+            (alias_clause
+              (keyword_as)
+              (identifier))))
+        (from_clause
+          (keyword_from)
+          (table_reference
+            (table_name
+              (qualified_name
+                (identifier)))))
+        (where_clause
+          (keyword_where)
+          (expression
+            (column_reference
+              (qualified_name
+                (identifier)))
+            (binary_operation
+              (ERROR
+                (identifier)
+                (keyword_by))
+              (column_reference
+                (qualified_name
+                  (identifier))))))))))

@@ -1,0 +1,56 @@
+================================================================================
+Case-insensitive keywords and literal forms
+================================================================================
+
+SeLeCt TRUE AS enabled,
+       E'line\nvalue' AS escaped,
+       B'1010' AS bits,
+       X'CAFE' AS bytes,
+       $body$tagged text$body$ AS body
+FrOm "Odd.Table";
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (select_statement
+    (query_expression
+      (select_query
+        (keyword_select)
+        (select_list
+          (select_item
+            (expression
+              (boolean_literal
+                (keyword_true)))
+            (alias_clause
+              (keyword_as)
+              (identifier)))
+          (select_item
+            (expression
+              (string_literal))
+            (alias_clause
+              (keyword_as)
+              (identifier)))
+          (select_item
+            (expression
+              (bit_string_literal))
+            (alias_clause
+              (keyword_as)
+              (identifier)))
+          (select_item
+            (expression
+              (hex_string_literal))
+            (alias_clause
+              (keyword_as)
+              (identifier)))
+          (select_item
+            (expression
+              (dollar_quoted_string))
+            (alias_clause
+              (keyword_as)
+              (identifier))))
+        (from_clause
+          (keyword_from)
+          (table_reference
+            (table_name
+              (qualified_name
+                (identifier)))))))))

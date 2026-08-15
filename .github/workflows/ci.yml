@@ -1,0 +1,31 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run generate
+      - name: Verify generated parser is committed
+        run: git diff --exit-code -- src/
+      - run: npm test
+      - run: npm run test:queries
+      - run: npm run parse:examples
+      - name: Compile external scanner with strict warnings
+        run: cc -std=c11 -Wall -Wextra -Werror -Isrc -c src/scanner.c -o /tmp/duckdb-scanner.o
+      - name: Check the pinned DuckDB grammar inventory
+        run: |
+          git clone --depth 1 --branch v1.5.4 https://github.com/duckdb/duckdb.git /tmp/duckdb
+          npm run check:upstream -- /tmp/duckdb

@@ -1,0 +1,33 @@
+{
+  "name": "tree-sitter-duckdb",
+  "version": "0.1.0",
+  "description": "DuckDB 1.5.4 grammar for Tree-sitter",
+  "license": "MIT",
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/cmamon/duckdb-grammar.git"
+  },
+  "scripts": {
+    "check:upstream": "node tools/check-upstream.mjs",
+    "generate": "tree-sitter generate",
+    "test": "tree-sitter test",
+    "test:queries": "node tools/check-highlight-coverage.mjs && tree-sitter query -p . --quiet queries/highlights.scm examples/features.sql && tree-sitter query -p . --quiet queries/folds.scm examples/features.sql && tree-sitter query -p . --quiet queries/indents.scm examples/features.sql",
+    "parse:examples": "tree-sitter parse --quiet --stat examples/*.sql"
+  },
+  "devDependencies": {
+    "tree-sitter-cli": "0.26.11"
+  },
+  "files": [
+    "grammar.js",
+    "queries",
+    "src",
+    "tree-sitter.json"
+  ],
+  "keywords": [
+    "duckdb",
+    "parser",
+    "sql",
+    "tree-sitter"
+  ]
+}
