@@ -67,7 +67,7 @@ const keywordRules = Object.fromEntries(KEYWORDS.map(word => [
 
 const ifNotExists = $ => seq($.keyword_if, $.keyword_not, $.keyword_exists);
 const ifExists = $ => seq($.keyword_if, $.keyword_exists);
-const qualifiedName = $ => prec.right(seq($.identifier, repeat(seq('.', $.identifier))));
+const qualifiedName = $ => prec.right(seq($._name, repeat(seq('.', $._name))));
 
 export default grammar({
   name: 'duckdb',
@@ -77,11 +77,21 @@ export default grammar({
   extras: $ => [
     /[\s\uFEFF\u2060\u200B]/,
     $.comment,
+    $.jinja_statement,
+    $.jinja_comment,
+    $.jinja_raw_block,
   ],
 
   externals: $ => [
     $.block_comment,
     $.dollar_quoted_string,
+    $.jinja_statement,
+    $.jinja_comment,
+    $.jinja_raw_block,
+    $._python_expression,
+    $._python_string_expression,
+    $._jinja_expression_content,
+    $._template_identifier_prefix,
   ],
 
   supertypes: $ => [
@@ -162,7 +172,7 @@ export default grammar({
     ),
 
     common_table_expression: $ => seq(
-      field('name', $.identifier),
+      field('name', $._name),
       optional($.column_name_list),
       $.keyword_as,
       optional(choice($.keyword_materialized, seq($.keyword_not, $.keyword_materialized))),
@@ -207,10 +217,16 @@ export default grammar({
       optional($.alias_clause),
     )),
 
-    alias_clause: $ => prec.right(seq(
-      optional($.keyword_as),
-      field('alias', choice($.identifier, $.string_literal)),
-      optional($.column_name_list),
+    alias_clause: $ => prec.right(choice(
+      seq(
+        $.keyword_as,
+        field('alias', choice($._name, $.string_literal)),
+        optional($.column_name_list),
+      ),
+      seq(
+        field('alias', choice($.identifier, $.string_literal)),
+        optional($.column_name_list),
+      ),
     )),
 
     from_clause: $ => seq($.keyword_from, commaSep1($.table_reference)),
@@ -233,10 +249,9 @@ export default grammar({
     subquery_table: $ => $.parenthesized_query,
     values_table: $ => parens($.values_clause),
 
-    table_alias: $ => seq(
-      optional($.keyword_as),
-      field('alias', $.identifier),
-      optional($.column_name_list),
+    table_alias: $ => choice(
+      seq($.keyword_as, field('alias', $._name), optional($.column_name_list)),
+      seq(field('alias', $.identifier), optional($.column_name_list)),
     ),
 
     join_clause: $ => prec.right(seq(
@@ -379,6 +394,8 @@ export default grammar({
     )),
     _primary_expression: $ => choice(
       $.literal,
+      $.python_interpolation,
+      $.jinja_expression,
       $.column_reference,
       $.star_expression,
       $.function_call,
@@ -473,18 +490,64 @@ export default grammar({
       /[0-9][0-9_]*\.?([eE][+-]?[0-9][0-9_]*)/,
       /[0-9][0-9_]*/,
     )),
-    string_literal: $ => token(choice(
-      /'([^']|'')*'/,
-      /[eE]'([^'\\]|\\.|'')*'/,
-    )),
+    string_literal: $ => choice(
+      token(choice(
+        /'([^'{]|'')*'/,
+        /[eE]'([^'\\{]|\\.|'')*'/,
+      )),
+      seq(
+        "'",
+        repeat1(choice(
+          alias(token.immediate(/([^'{]|'')+/), $.string_content),
+          $.python_interpolation_in_string,
+          $.jinja_expression,
+          alias('{', $.string_content),
+        )),
+        "'",
+      ),
+      seq(
+        field('prefix', alias(/[eE]/, $.string_prefix)),
+        "'",
+        repeat1(choice(
+          alias(token.immediate(/([^'\\{]|\\.|'')+/), $.string_content),
+          $.python_interpolation_in_string,
+          $.jinja_expression,
+          alias('{', $.string_content),
+        )),
+        "'",
+      ),
+    ),
     bit_string_literal: $ => token(/[bB]'[01]*'/),
     hex_string_literal: $ => token(/[xX]'[0-9a-fA-F]*'/),
     boolean_literal: $ => choice($.keyword_true, $.keyword_false),
     null_literal: $ => $.keyword_null,
 
-    identifier: $ => token(choice(
+    identifier: _ => token(choice(
       /[A-Za-z_\u0080-\uFFFF][A-Za-z0-9_$\u0080-\uFFFF]*/,
-      /"([^"\n]|"")*"/,
+      /"([^"\n{]|"")*"/,
+    )),
+    _name: $ => choice($.identifier, $.templated_identifier),
+    templated_identifier: $ => prec.right(10, choice(
+      $.python_interpolation,
+      $.jinja_expression,
+      seq(
+        alias($._template_identifier_prefix, $.identifier_content),
+        repeat1(choice(
+          $.python_interpolation,
+          $.jinja_expression,
+          alias(token.immediate(/[A-Za-z0-9_$\u0080-\uFFFF]+/), $.identifier_content),
+        )),
+      ),
+      seq(
+        '"',
+        repeat1(choice(
+          alias(token.immediate(/([^"{]|"")+/), $.identifier_content),
+          $.python_interpolation_in_string,
+          $.jinja_expression,
+          alias('{', $.identifier_content),
+        )),
+        '"',
+      ),
     )),
     qualified_name: $ => qualifiedName($),
     column_reference: $ => $.qualified_name,
@@ -568,7 +631,7 @@ export default grammar({
     values_row: $ => parens(commaSep1($.expression)),
     list_expression: $ => seq(optional($.keyword_array), '[', commaSep($.expression), ']'),
     struct_expression: $ => seq('{', commaSep($.struct_field), '}'),
-    struct_field: $ => seq(choice($.identifier, $.string_literal), ':', $.expression),
+    struct_field: $ => seq($.string_literal, ':', $.expression),
     map_expression: $ => seq($.keyword_map, choice(
       $.struct_expression,
       parens(seq($.list_expression, optional(seq(',', $.list_expression)))),
@@ -927,9 +990,25 @@ export default grammar({
     ),
     update_extensions_statement: $ => seq($.keyword_update, $.keyword_extensions),
 
-    column_name_list: $ => parens(commaSep1($.identifier)),
+    column_name_list: $ => parens(commaSep1($._name)),
     type_list: $ => parens(commaSep1($.type)),
 
+    // Embedded Python/Jinja ---------------------------------------------------
+    python_interpolation: $ => seq(
+      field('open', alias('{', $.template_delimiter)),
+      field('content', alias($._python_expression, $.python_expression)),
+      field('close', alias('}', $.template_delimiter)),
+    ),
+    python_interpolation_in_string: $ => seq(
+      field('open', alias('{', $.template_delimiter)),
+      field('content', alias($._python_string_expression, $.python_expression)),
+      field('close', alias('}', $.template_delimiter)),
+    ),
+    jinja_expression: $ => seq(
+      field('open', alias(choice('{{', '{{-', '{{+'), $.template_delimiter)),
+      optional(field('content', alias($._jinja_expression_content, $.template_content))),
+      field('close', alias(choice('}}', '-}}', '+}}'), $.template_delimiter)),
+    ),
     comment: $ => choice($.line_comment, $.block_comment),
     line_comment: $ => token(seq('--', /[^\r\n]*/)),
   },

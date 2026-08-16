@@ -1,4 +1,8 @@
 [(comment) (line_comment) (block_comment)] @comment
+(jinja_comment) @comment
+(jinja_statement) @keyword.directive
+(jinja_raw_block) @string.special
+(template_delimiter) @punctuation.special
 
 [(string_literal) (dollar_quoted_string) (bit_string_literal) (hex_string_literal)] @string
 (number_literal) @number
@@ -6,9 +10,13 @@
 (parameter) @variable.parameter
 
 (identifier) @variable
+(templated_identifier) @variable
 (function_call function: (qualified_name (identifier) @function))
+(function_call function: (qualified_name (templated_identifier) @function))
 (table_name name: (qualified_name (identifier) @type))
+(table_name name: (qualified_name (templated_identifier) @type))
 (alias_clause alias: (identifier) @variable.parameter)
+(alias_clause alias: (templated_identifier) @variable.parameter)
 (type) @type
 
 [

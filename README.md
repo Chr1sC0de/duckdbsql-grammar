@@ -1,16 +1,16 @@
 # tree-sitter-duckdb
 
-A Tree-sitter grammar for the core SQL dialect in DuckDB 1.5.4, designed for
-editor parsing and Neovim highlighting. It models DuckDB-specific syntax such
-as FROM-first queries, `PIVOT`/`UNPIVOT`, `ASOF JOIN`, `QUALIFY`, star
-`EXCLUDE`/`REPLACE`/`RENAME`, nested types and literals, macros, secrets,
-`MERGE`, `COPY`, and database utility statements.
+A Tree-sitter grammar for DuckDB 1.5.4 SQL, with editor parsing and Neovim
+highlighting support. It parses FROM-first queries, `PIVOT`/`UNPIVOT`, `ASOF
+JOIN`, `QUALIFY`, star `EXCLUDE`/`REPLACE`/`RENAME`, nested types and literals,
+macros, secrets, `MERGE`, `COPY`, and database utility statements.
 
-The grammar is pinned to DuckDB tag `v1.5.4` at commit
-`08e34c447bae34eaee3723cac61f2878b6bdf787`. Runtime syntax registered by
-extensions is intentionally outside the initial scope. This initial release
-ships the C parser/scanner and editor queries only; language bindings are not
-included.
+> **Development status:** This project was fully vibe-coded.
+
+The grammar tracks DuckDB tag `v1.5.4` at commit
+`08e34c447bae34eaee3723cac61f2878b6bdf787`. It does not parse runtime syntax
+registered by extensions. The repository includes the C parser, external
+scanner, and editor queries; it does not include language bindings.
 
 ## Build and test
 
@@ -25,10 +25,42 @@ npm run test:queries
 npm run parse:examples
 ```
 
-The external scanner handles nested block comments and tagged or untagged
-dollar-quoted strings. SQL keywords are case-insensitive. Corpus fixtures cover
-queries and expressions, DDL, DML, utility statements, lexical state, and
+The external scanner handles nested block comments, tagged or untagged
+dollar-quoted strings, balanced Python f-string fields, and Jinja template
+regions. SQL keywords are case-insensitive. Corpus fixtures cover queries and
+expressions, DDL, DML, utility statements, templates, lexical state, and
 incomplete-input recovery.
+
+## Python f-strings and Jinja
+
+The grammar parses the SQL content inside a Python f-string, not the surrounding
+Python source. Replacement fields can stand in for expressions and names or
+appear inside SQL strings and quoted identifiers:
+
+```sql
+SELECT {column}, 'user_{user_id}'
+FROM {schema}.table_{suffix}
+WHERE amount > {minimum:{width}.{precision}f};
+```
+
+Jinja expressions, control tags, comments, raw blocks, and `-`/`+` whitespace
+control are recognized. Control tags and comments are extras, allowing the SQL
+on either side to retain its DuckDB structure:
+
+```sql
+{% if enabled -%}
+SELECT {{ column }} FROM {{ schema }}.events
+WHERE tenant_id = {{ tenant_id }}
+{% endif %}
+```
+
+`queries/injections.scm` injects `python` into replacement-field bodies and
+`jinja` into template regions when those parsers are installed. Because the
+DuckDB parser has no host-language mode, `{{ value }}` always has Jinja
+precedence. DuckDB struct literals retain precedence for quoted-key forms such
+as `{'name': value}`; `struct_pack(name := value)` is unaffected. Arbitrary
+Jinja branches that do not combine into a valid SQL token stream may still
+produce localized `ERROR` nodes.
 
 ## Neovim
 

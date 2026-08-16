@@ -14,4 +14,4 @@
   (keyword_end)
 ] @indent.end
 
-[(comment) (string_literal) (dollar_quoted_string)] @indent.ignore
+[(comment) (string_literal) (dollar_quoted_string) (jinja_comment) (jinja_raw_block)] @indent.ignore

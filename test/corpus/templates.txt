@@ -1,0 +1,242 @@
+================================================================================
+Python f-string replacement fields
+================================================================================
+
+SELECT {column} AS {alias},
+       {value!r},
+       {value:{width}.{precision}f},
+       'user_{user_id}',
+       E'path_{root["name"]}',
+       prefix_{suffix}
+FROM {schema}.{table}
+WHERE id = {mapping["}"]};
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (select_statement
+    (query_expression
+      (select_query
+        (keyword_select)
+        (select_list
+          (select_item
+            (expression
+              (column_reference
+                (qualified_name
+                  (templated_identifier
+                    (python_interpolation
+                      (template_delimiter)
+                      (python_expression)
+                      (template_delimiter))))))
+            (alias_clause
+              (keyword_as)
+              (templated_identifier
+                (python_interpolation
+                  (template_delimiter)
+                  (python_expression)
+                  (template_delimiter)))))
+          (select_item
+            (expression
+              (column_reference
+                (qualified_name
+                  (templated_identifier
+                    (python_interpolation
+                      (template_delimiter)
+                      (python_expression)
+                      (template_delimiter)))))))
+          (select_item
+            (expression
+              (column_reference
+                (qualified_name
+                  (templated_identifier
+                    (python_interpolation
+                      (template_delimiter)
+                      (python_expression)
+                      (template_delimiter)))))))
+          (select_item
+            (expression
+              (string_literal
+                (string_content)
+                (python_interpolation_in_string
+                  (template_delimiter)
+                  (python_expression)
+                  (template_delimiter)))))
+          (select_item
+            (expression
+              (string_literal
+                (string_prefix)
+                (string_content)
+                (python_interpolation_in_string
+                  (template_delimiter)
+                  (python_expression)
+                  (template_delimiter)))))
+          (select_item
+            (expression
+              (column_reference
+                (qualified_name
+                  (templated_identifier
+                    (identifier_content)
+                    (python_interpolation
+                      (template_delimiter)
+                      (python_expression)
+                      (template_delimiter))))))))
+        (from_clause
+          (keyword_from)
+          (table_reference
+            (table_name
+              (qualified_name
+                (templated_identifier
+                  (python_interpolation
+                    (template_delimiter)
+                    (python_expression)
+                    (template_delimiter)))
+                (templated_identifier
+                  (python_interpolation
+                    (template_delimiter)
+                    (python_expression)
+                    (template_delimiter)))))))
+        (where_clause
+          (keyword_where)
+          (expression
+            (column_reference
+              (qualified_name
+                (identifier)))
+            (binary_operation
+              (column_reference
+                (qualified_name
+                  (templated_identifier
+                    (python_interpolation
+                      (template_delimiter)
+                      (python_expression)
+                      (template_delimiter))))))))))))
+
+================================================================================
+Jinja expressions, control tags, comments, and raw blocks
+================================================================================
+
+{% if enabled -%}
+SELECT {{- column -}} AS result,
+       'env_{{ env }}'
+FROM {{ schema }}.table_{{ suffix }}
+{# this may contain }} and SQL #}
+{% raw %}{{ untouched }}{% endraw %}
+WHERE id = {{ value }}
+{% endif %}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (jinja_statement)
+  (select_statement
+    (query_expression
+      (select_query
+        (keyword_select)
+        (select_list
+          (select_item
+            (expression
+              (column_reference
+                (qualified_name
+                  (templated_identifier
+                    (jinja_expression
+                      (template_delimiter)
+                      (template_content)
+                      (template_delimiter))))))
+            (alias_clause
+              (keyword_as)
+              (identifier)))
+          (select_item
+            (expression
+              (string_literal
+                (string_content)
+                (jinja_expression
+                  (template_delimiter)
+                  (template_content)
+                  (template_delimiter))))))
+        (from_clause
+          (keyword_from)
+          (table_reference
+            (table_name
+              (qualified_name
+                (templated_identifier
+                  (jinja_expression
+                    (template_delimiter)
+                    (template_content)
+                    (template_delimiter)))
+                (templated_identifier
+                  (identifier_content)
+                  (jinja_expression
+                    (template_delimiter)
+                    (template_content)
+                    (template_delimiter)))))))
+        (jinja_comment)
+        (jinja_raw_block)
+        (where_clause
+          (keyword_where)
+          (expression
+            (column_reference
+              (qualified_name
+                (identifier)))
+            (binary_operation
+              (column_reference
+                (qualified_name
+                  (templated_identifier
+                    (jinja_expression
+                      (template_delimiter)
+                      (template_content)
+                      (template_delimiter)))))))))))
+  (jinja_statement))
+
+================================================================================
+DuckDB struct precedence
+================================================================================
+
+SELECT {'a': b} AS duckdb_struct,
+       struct_pack(a := b) AS packed,
+       {value:s} AS formatted;
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (select_statement
+    (query_expression
+      (select_query
+        (keyword_select)
+        (select_list
+          (select_item
+            (expression
+              (struct_expression
+                (struct_field
+                  (string_literal)
+                  (expression
+                    (column_reference
+                      (qualified_name
+                        (identifier)))))))
+            (alias_clause
+              (keyword_as)
+              (identifier)))
+          (select_item
+            (expression
+              (function_call
+                (qualified_name
+                  (identifier))
+                (function_argument
+                  (identifier)
+                  (expression
+                    (column_reference
+                      (qualified_name
+                        (identifier)))))))
+            (alias_clause
+              (keyword_as)
+              (identifier)))
+          (select_item
+            (expression
+              (column_reference
+                (qualified_name
+                  (templated_identifier
+                    (python_interpolation
+                      (template_delimiter)
+                      (python_expression)
+                      (template_delimiter))))))
+            (alias_clause
+              (keyword_as)
+              (identifier))))))))

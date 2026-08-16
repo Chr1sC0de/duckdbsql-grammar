@@ -12,7 +12,7 @@
     "check:upstream": "node tools/check-upstream.mjs",
     "generate": "tree-sitter generate",
     "test": "tree-sitter test",
-    "test:queries": "node tools/check-highlight-coverage.mjs && tree-sitter query -p . --quiet queries/highlights.scm examples/features.sql && tree-sitter query -p . --quiet queries/folds.scm examples/features.sql && tree-sitter query -p . --quiet queries/indents.scm examples/features.sql",
+    "test:queries": "node tools/check-highlight-coverage.mjs && tree-sitter query -p . --quiet queries/highlights.scm examples/features.sql && tree-sitter query -p . --quiet queries/folds.scm examples/features.sql && tree-sitter query -p . --quiet queries/indents.scm examples/features.sql && tree-sitter query -p . --quiet queries/injections.scm examples/templates.sql",
     "parse:examples": "tree-sitter parse --quiet --stat examples/*.sql"
   },
   "devDependencies": {

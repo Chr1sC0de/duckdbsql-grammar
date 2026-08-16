@@ -194,6 +194,10 @@
           {
             "type": "string_literal",
             "named": true
+          },
+          {
+            "type": "templated_identifier",
+            "named": true
           }
         ]
       }
@@ -568,6 +572,10 @@
             "named": true
           },
           {
+            "type": "jinja_expression",
+            "named": true
+          },
+          {
             "type": "keyword_collate",
             "named": true
           },
@@ -601,6 +609,10 @@
           },
           {
             "type": "positional_reference",
+            "named": true
+          },
+          {
+            "type": "python_interpolation",
             "named": true
           },
           {
@@ -678,6 +690,10 @@
             "named": true
           },
           {
+            "type": "jinja_expression",
+            "named": true
+          },
+          {
             "type": "keyword_collate",
             "named": true
           },
@@ -711,6 +727,10 @@
           },
           {
             "type": "positional_reference",
+            "named": true
+          },
+          {
+            "type": "python_interpolation",
             "named": true
           },
           {
@@ -922,6 +942,10 @@
             "named": true
           },
           {
+            "type": "jinja_expression",
+            "named": true
+          },
+          {
             "type": "keyword_collate",
             "named": true
           },
@@ -955,6 +979,10 @@
           },
           {
             "type": "positional_reference",
+            "named": true
+          },
+          {
+            "type": "python_interpolation",
             "named": true
           },
           {
@@ -1275,6 +1303,10 @@
         {
           "type": "identifier",
           "named": true
+        },
+        {
+          "type": "templated_identifier",
+          "named": true
         }
       ]
     }
@@ -1391,6 +1423,10 @@
         "types": [
           {
             "type": "identifier",
+            "named": true
+          },
+          {
+            "type": "templated_identifier",
             "named": true
           }
         ]
@@ -2611,6 +2647,10 @@
           "named": true
         },
         {
+          "type": "jinja_expression",
+          "named": true
+        },
+        {
           "type": "keyword_collate",
           "named": true
         },
@@ -2648,6 +2688,10 @@
         },
         {
           "type": "positional_reference",
+          "named": true
+        },
+        {
+          "type": "python_interpolation",
           "named": true
         },
         {
@@ -3478,6 +3522,10 @@
           "named": true
         },
         {
+          "type": "jinja_expression",
+          "named": true
+        },
+        {
           "type": "keyword_collate",
           "named": true
         },
@@ -3534,6 +3582,10 @@
           "named": true
         },
         {
+          "type": "python_interpolation",
+          "named": true
+        },
+        {
           "type": "qualified_name",
           "named": true
         },
@@ -3554,6 +3606,42 @@
           "named": true
         }
       ]
+    }
+  },
+  {
+    "type": "jinja_expression",
+    "named": true,
+    "fields": {
+      "close": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "template_delimiter",
+            "named": true
+          }
+        ]
+      },
+      "content": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "template_content",
+            "named": true
+          }
+        ]
+      },
+      "open": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "template_delimiter",
+            "named": true
+          }
+        ]
+      }
     }
   },
   {
@@ -3771,6 +3859,10 @@
             "named": true
           },
           {
+            "type": "jinja_expression",
+            "named": true
+          },
+          {
             "type": "keyword_collate",
             "named": true
           },
@@ -3804,6 +3896,10 @@
           },
           {
             "type": "positional_reference",
+            "named": true
+          },
+          {
+            "type": "python_interpolation",
             "named": true
           },
           {
@@ -3866,6 +3962,10 @@
           "named": true
         },
         {
+          "type": "jinja_expression",
+          "named": true
+        },
+        {
           "type": "keyword_collate",
           "named": true
         },
@@ -3907,6 +4007,10 @@
         },
         {
           "type": "positional_reference",
+          "named": true
+        },
+        {
+          "type": "python_interpolation",
           "named": true
         },
         {
@@ -4706,6 +4810,78 @@
     }
   },
   {
+    "type": "python_interpolation",
+    "named": true,
+    "fields": {
+      "close": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "template_delimiter",
+            "named": true
+          }
+        ]
+      },
+      "content": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "python_expression",
+            "named": true
+          }
+        ]
+      },
+      "open": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "template_delimiter",
+            "named": true
+          }
+        ]
+      }
+    }
+  },
+  {
+    "type": "python_interpolation_in_string",
+    "named": true,
+    "fields": {
+      "close": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "template_delimiter",
+            "named": true
+          }
+        ]
+      },
+      "content": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "python_expression",
+            "named": true
+          }
+        ]
+      },
+      "open": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "template_delimiter",
+            "named": true
+          }
+        ]
+      }
+    }
+  },
+  {
     "type": "qualified_name",
     "named": true,
     "fields": {},
@@ -4715,6 +4891,10 @@
       "types": [
         {
           "type": "identifier",
+          "named": true
+        },
+        {
+          "type": "templated_identifier",
           "named": true
         }
       ]
@@ -5729,6 +5909,40 @@
     }
   },
   {
+    "type": "string_literal",
+    "named": true,
+    "fields": {
+      "prefix": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "string_prefix",
+            "named": true
+          }
+        ]
+      }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "jinja_expression",
+          "named": true
+        },
+        {
+          "type": "python_interpolation_in_string",
+          "named": true
+        },
+        {
+          "type": "string_content",
+          "named": true
+        }
+      ]
+    }
+  },
+  {
     "type": "struct_expression",
     "named": true,
     "fields": {},
@@ -5753,10 +5967,6 @@
       "types": [
         {
           "type": "expression",
-          "named": true
-        },
-        {
-          "type": "identifier",
           "named": true
         },
         {
@@ -5833,6 +6043,10 @@
         "types": [
           {
             "type": "identifier",
+            "named": true
+          },
+          {
+            "type": "templated_identifier",
             "named": true
           }
         ]
@@ -6027,6 +6241,33 @@
       "types": [
         {
           "type": "sample_clause",
+          "named": true
+        }
+      ]
+    }
+  },
+  {
+    "type": "templated_identifier",
+    "named": true,
+    "fields": {},
+    "children": {
+      "multiple": true,
+      "required": true,
+      "types": [
+        {
+          "type": "identifier_content",
+          "named": true
+        },
+        {
+          "type": "jinja_expression",
+          "named": true
+        },
+        {
+          "type": "python_interpolation",
+          "named": true
+        },
+        {
+          "type": "python_interpolation_in_string",
           "named": true
         }
       ]
@@ -6728,6 +6969,10 @@
     "named": false
   },
   {
+    "type": "\"",
+    "named": false
+  },
+  {
     "type": "#",
     "named": false
   },
@@ -6737,6 +6982,10 @@
   },
   {
     "type": "&",
+    "named": false
+  },
+  {
+    "type": "'",
     "named": false
   },
   {
@@ -6874,6 +7123,25 @@
   {
     "type": "identifier",
     "named": true
+  },
+  {
+    "type": "identifier_content",
+    "named": true
+  },
+  {
+    "type": "jinja_comment",
+    "named": true,
+    "extra": true
+  },
+  {
+    "type": "jinja_raw_block",
+    "named": true,
+    "extra": true
+  },
+  {
+    "type": "jinja_statement",
+    "named": true,
+    "extra": true
   },
   {
     "type": "keyword_action",
@@ -8028,7 +8296,23 @@
     "named": true
   },
   {
-    "type": "string_literal",
+    "type": "python_expression",
+    "named": true
+  },
+  {
+    "type": "string_content",
+    "named": true
+  },
+  {
+    "type": "string_prefix",
+    "named": true
+  },
+  {
+    "type": "template_content",
+    "named": true
+  },
+  {
+    "type": "template_delimiter",
     "named": true
   },
   {
