@@ -1,6 +1,6 @@
 # tree-sitter-duckdbsql
 
-A Tree-sitter grammar for DuckDB 1.5.4 SQL, with editor parsing and Neovim
+An unofficial Tree-sitter grammar for DuckDB 1.5.4 SQL, with editor parsing and Neovim
 highlighting support. It parses FROM-first queries, `PIVOT`/`UNPIVOT`, `ASOF JOIN`, `QUALIFY`, star `EXCLUDE`/`REPLACE`/`RENAME`, nested types and literals,
 macros, secrets, `MERGE`, `COPY`, and database utility statements.
 
@@ -126,7 +126,7 @@ require("tree-sitter-manager").setup({
   languages = {
     duckdbsql = {
       install_info = {
-        url = "/absolute/path/to/tree-sitter-duckdbsql",
+        url = "https://github.com/Chr1sC0de/duckdbsql-grammar",
         queries = "queries",
       },
     },
