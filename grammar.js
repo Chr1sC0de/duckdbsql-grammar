@@ -70,7 +70,7 @@ const ifExists = $ => seq($.keyword_if, $.keyword_exists);
 const qualifiedName = $ => prec.right(seq($._name, repeat(seq('.', $._name))));
 
 export default grammar({
-  name: 'duckdb',
+  name: 'duckdbsql',
 
   word: $ => $.identifier,
 

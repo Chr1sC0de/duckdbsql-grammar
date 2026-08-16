@@ -1,5 +1,5 @@
 {
-  "name": "tree-sitter-duckdb",
+  "name": "tree-sitter-duckdbsql",
   "version": "0.1.0",
   "description": "DuckDB 1.5.4 grammar for Tree-sitter",
   "license": "MIT",

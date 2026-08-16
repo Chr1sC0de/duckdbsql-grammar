@@ -1,4 +1,4 @@
-# tree-sitter-duckdb
+# tree-sitter-duckdbsql
 
 A Tree-sitter grammar for DuckDB 1.5.4 SQL, with editor parsing and Neovim
 highlighting support. It parses FROM-first queries, `PIVOT`/`UNPIVOT`, `ASOF
@@ -67,32 +67,32 @@ produce localized `ERROR` nodes.
 Compile a shared parser that Neovim can load:
 
 ```sh
-cc -shared -fPIC -Isrc src/parser.c src/scanner.c -o duckdb.so
+cc -shared -fPIC -Isrc src/parser.c src/scanner.c -o duckdbsql.so
 ```
 
-Then install `queries/*.scm` as `queries/duckdb/*.scm` in a Neovim runtime
-directory, register the shared object, and start Tree-sitter for the `duckdb`
+Then install `queries/*.scm` as `queries/duckdbsql/*.scm` in a Neovim runtime
+directory, register the shared object, and start Tree-sitter for the `duckdbsql`
 filetype:
 
 ```lua
 vim.filetype.add({
-  extension = { duckdb = "duckdb" },
-  pattern = { [".*%.duckdb%.sql"] = "duckdb" },
+  extension = { duckdbsql = "duckdbsql" },
+  pattern = { [".*%.duckdb%.sql"] = "duckdbsql" },
 })
 
-vim.treesitter.language.add("duckdb", {
-  path = "/absolute/path/to/tree-sitter-duckdb/duckdb.so",
+vim.treesitter.language.add("duckdbsql", {
+  path = "/absolute/path/to/tree-sitter-duckdbsql/duckdbsql.so",
 })
 
 vim.api.nvim_create_autocmd("FileType", {
-  pattern = "duckdb",
-  callback = function() vim.treesitter.start(0, "duckdb") end,
+  pattern = "duckdbsql",
+  callback = function() vim.treesitter.start(0, "duckdbsql") end,
 })
 ```
 
 For a parser-manager integration, use this repository as the parser source,
 compile `src/parser.c` and `src/scanner.c`, and install `queries/*.scm` under
-`queries/duckdb/` in the Neovim runtime.
+`queries/duckdbsql/` in the Neovim runtime.
 
 With
 [tree-sitter-manager.nvim](https://github.com/romus204/tree-sitter-manager.nvim),
@@ -102,19 +102,19 @@ register the canonical parser name and a clone-relative query path:
 local languages = {
   -- Other parsers...
   "sql",
-  "duckdb",
+  "duckdbsql",
 }
 
 vim.filetype.add({
-  extension = { duckdb = "duckdb" },
-  pattern = { [".*%.duckdb%.sql"] = "duckdb" },
+  extension = { duckdbsql = "duckdbsql" },
+  pattern = { [".*%.duckdb%.sql"] = "duckdbsql" },
 })
 
 require("tree-sitter-manager").setup({
   languages = {
-    duckdb = {
+    duckdbsql = {
       install_info = {
-        url = "/absolute/path/to/tree-sitter-duckdb",
+        url = "/absolute/path/to/tree-sitter-duckdbsql",
         queries = "queries",
       },
     },
@@ -125,7 +125,7 @@ require("tree-sitter-manager").setup({
 
 The manager installs through a Git clone, so generated parser files must be
 committed before installing from a local repository. The manager language must
-remain `duckdb`, matching the exported `tree_sitter_duckdb` C symbol.
+remain `duckdbsql`, matching the exported `tree_sitter_duckdbsql` C symbol.
 
 ## Parse-tree policy
 

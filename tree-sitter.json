@@ -1,14 +1,21 @@
 {
   "grammars": [
     {
-      "name": "duckdb",
-      "camelcase": "DuckDB",
-      "scope": "source.duckdb",
+      "name": "duckdbsql",
+      "camelcase": "DuckDBSQL",
+      "scope": "source.duckdbsql",
       "path": ".",
-      "file-types": ["sql"],
-      "highlights": ["queries/highlights.scm"],
-      "injections": ["queries/injections.scm"],
-      "injection-regex": "^(duckdb|duckdb_sql)$"
+      "file-types": [
+        "duckdbsql",
+        "duckdb.sql"
+      ],
+      "highlights": [
+        "queries/highlights.scm"
+      ],
+      "injections": [
+        "queries/injections.scm"
+      ],
+      "injection-regex": "^(duckdbsql|duckdb_sql)$"
     }
   ],
   "metadata": {
@@ -16,7 +23,9 @@
     "license": "MIT",
     "description": "DuckDB 1.5.4 grammar for Tree-sitter",
     "authors": [
-      { "name": "Chris Mamon" }
+      {
+        "name": "Chris Mamon"
+      }
     ],
     "links": {
       "repository": "https://github.com/cmamon/duckdb-grammar"
