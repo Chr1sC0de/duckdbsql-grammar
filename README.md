@@ -1,8 +1,7 @@
 # tree-sitter-duckdbsql
 
 A Tree-sitter grammar for DuckDB 1.5.4 SQL, with editor parsing and Neovim
-highlighting support. It parses FROM-first queries, `PIVOT`/`UNPIVOT`, `ASOF
-JOIN`, `QUALIFY`, star `EXCLUDE`/`REPLACE`/`RENAME`, nested types and literals,
+highlighting support. It parses FROM-first queries, `PIVOT`/`UNPIVOT`, `ASOF JOIN`, `QUALIFY`, star `EXCLUDE`/`REPLACE`/`RENAME`, nested types and literals,
 macros, secrets, `MERGE`, `COPY`, and database utility statements.
 
 > **Development status:** This project was fully vibe-coded.
@@ -77,7 +76,11 @@ filetype:
 ```lua
 vim.filetype.add({
   extension = { duckdbsql = "duckdbsql" },
-  pattern = { [".*%.duckdb%.sql"] = "duckdbsql" },
+  pattern = {
+    [".*%.duckdb%.sql"] = "duckdbsql",
+    [".*%.duckdbsql.j2"] = "duckdbsql",
+    [".*%.duckdbsql.jinja"] = "duckdbsql",
+  },
 })
 
 vim.treesitter.language.add("duckdbsql", {
@@ -94,9 +97,14 @@ For a parser-manager integration, use this repository as the parser source,
 compile `src/parser.c` and `src/scanner.c`, and install `queries/*.scm` under
 `queries/duckdbsql/` in the Neovim runtime.
 
+The extra patterns keep Jinja-templated DuckDB files on the `duckdbsql`
+filetype, allowing this grammar to parse both the SQL and its template regions.
+
 With
 [tree-sitter-manager.nvim](https://github.com/romus204/tree-sitter-manager.nvim),
-register the canonical parser name and a clone-relative query path:
+register the canonical parser name and a clone-relative query path. The current
+Neovim setup uses the manager's `develop` branch alongside the `main` branch of
+`nvim-treesitter`:
 
 ```lua
 local languages = {
@@ -107,7 +115,11 @@ local languages = {
 
 vim.filetype.add({
   extension = { duckdbsql = "duckdbsql" },
-  pattern = { [".*%.duckdb%.sql"] = "duckdbsql" },
+  pattern = {
+    [".*%.duckdb%.sql"] = "duckdbsql",
+    [".*%.duckdbsql.j2"] = "duckdbsql",
+    [".*%.duckdbsql.jinja"] = "duckdbsql",
+  },
 })
 
 require("tree-sitter-manager").setup({
@@ -119,13 +131,49 @@ require("tree-sitter-manager").setup({
       },
     },
   },
+  auto_install = true,
   ensure_installed = languages,
+})
+
+vim.api.nvim_create_autocmd("FileType", {
+  pattern = languages,
+  callback = function(args)
+    vim.treesitter.start(args.buf)
+  end,
 })
 ```
 
 The manager installs through a Git clone, so generated parser files must be
 committed before installing from a local repository. The manager language must
 remain `duckdbsql`, matching the exported `tree_sitter_duckdbsql` C symbol.
+
+To inject DuckDB SQL into Python strings, extend the Python injection query at
+`~/.config/nvim/queries/python/injections.scm`:
+
+```scm
+; extends
+
+((string
+  (string_start)
+  (string_content) @marker @injection.content
+  [
+    (string_content) @injection.content
+    (interpolation) @injection.content
+  ]*
+  (string_end))
+  (#match? @marker "/[*][[:space:]]*[dD][uU][cC][kK][dD][bB][sS][qQ][lL][[:space:]]*[*]/")
+  (#set! injection.language "duckdbsql")
+  (#set! injection.include-children))
+```
+
+This activates for a Python string whose first content contains a
+case-insensitive `/* duckdbsql */` marker, including f-strings:
+
+```python
+query = f"""/* duckdbsql */
+SELECT * FROM events WHERE tenant_id = {tenant_id}
+"""
+```
 
 ## Parse-tree policy
 
